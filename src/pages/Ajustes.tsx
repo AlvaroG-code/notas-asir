@@ -4,9 +4,11 @@ import { supabase } from '../lib/supabase'
 import { activarPush, esIOS, instalada, notificacionPrueba } from '../lib/push'
 import { importar, nuevoId, type Copia } from '../lib/datos'
 import { recordatoriosPorDefecto } from '../components/EntradaForm'
+import { guardarTema, leerTema, type Tema } from '../lib/tema'
 import type { Asignatura } from '../lib/tipos'
 
 const AVISOS = [[10080, '1 semana'], [4320, '3 días'], [1440, '1 día'], [120, '2 horas'], [60, '1 hora']] as const
+const MODOS: [Tema, string][] = [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']]
 
 function FilaAsignatura({ a }: { a: Asignatura }) {
   const { guardarAsignatura, borrarAsignatura } = useStore()
@@ -39,6 +41,7 @@ export function Ajustes() {
   const { asignaturas, entradas, guardarAsignatura, recargar } = useStore()
   const [msgPush, setMsgPush] = useState('')
   const [avisos, setAvisos] = useState(recordatoriosPorDefecto())
+  const [tema, setTema] = useState(leerTema())
   const fichero = useRef<HTMLInputElement>(null)
 
   const exportar = () => {
@@ -84,6 +87,17 @@ export function Ajustes() {
             </label>
           ))}
         </div>
+      </section>
+
+      <section className="panel">
+        <h2>Modo claro u oscuro</h2>
+        <div className="segmentado modo" role="group" aria-label="Modo claro u oscuro">
+          {MODOS.map(([v, t]) => (
+            <button key={v} type="button" className={tema === v ? 'activo' : ''} aria-pressed={tema === v}
+              onClick={() => { setTema(v); guardarTema(v) }}>{t}</button>
+          ))}
+        </div>
+        <p className="sub">Automático copia el modo de tu móvil o PC. Se guarda solo en este dispositivo.</p>
       </section>
 
       <section className="panel">

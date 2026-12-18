@@ -12,14 +12,13 @@
   --mezcla-tinta: #10184a; /* oscurece el color de la asignatura para que se lea */
   --fuerza-fluor: 28%;
   --hoja: 4px 14px 14px 4px;
-  color-scheme: light dark;
+  color-scheme: light;
   font-family: "Lexend Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --papel: #1a2350; --cuadro: #232e63; --tinta: #e4eaff; --tenue: #aab5e4; --linea: #37437f; --suave: #27326a;
-    --rojo: #ff8a8f; --fluor: #ffe94d; --sobre-tinta: #1a2350; --mezcla-tinta: #ffffff; --fuerza-fluor: 42%;
-  }
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --papel: #1a2350; --cuadro: #232e63; --tinta: #e4eaff; --tenue: #aab5e4; --linea: #37437f; --suave: #27326a;
+  --rojo: #ff8a8f; --fluor: #ffe94d; --sobre-tinta: #1a2350; --mezcla-tinta: #ffffff; --fuerza-fluor: 42%;
 }
 * { box-sizing: border-box; }
 body {
@@ -261,3 +260,22 @@ input[type=checkbox] { accent-color: var(--tinta); width: 18px; height: 18px; ma
 .login .enlace { min-height: 44px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- Hueco para la etiqueta de Netlify ----------
+   En el plan gratis Netlify pone una etiqueta fija abajo a la derecha (197×64). Subimos lo nuestro para que no tape nada. */
+:root:has(#nl-badge-frame) {
+  --hueco: 64px;
+}
+@media (max-width: 899px) {
+  :root:has(#nl-badge-frame) .nav { padding-bottom: calc(.2rem + var(--hueco)); }
+  :root:has(#nl-badge-frame) .fab { bottom: calc(4.7rem + var(--hueco)); }
+  :root:has(#nl-badge-frame) .principal { padding-bottom: calc(9.5rem + var(--hueco)); }
+}
+@media (max-width: 699px) {
+  :root:has(#nl-badge-frame) .modal-fondo .modal { padding-bottom: calc(.6rem + var(--hueco)); }
+}
+@media (min-width: 900px) {
+  :root:has(#nl-badge-frame) .fab { bottom: calc(.6rem + var(--hueco)); }
+}
+
+.modo { max-width: 420px; }
