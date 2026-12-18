@@ -21,7 +21,7 @@ Abre http://localhost:5173. Si no hay archivo `.env`, la app arranca en **modo l
 ## 2. Conectar Supabase (para sincronizar el móvil y el PC)
 
 1. Crea una cuenta en https://supabase.com y un proyecto nuevo (región: Europe).
-2. Ve a **SQL Editor → New query**, pega el contenido de `supabase/migrations/001_init.sql` y dale a **Run**.
+2. Ve a **SQL Editor → New query**, pega el contenido de `supabase/migrations/001_init.sql` y dale a **Run**. Haz lo mismo con `supabase/migrations/003_porcentaje.sql`.
 3. En **Authentication → Sign In / Providers → Email** puedes quitar "Confirm email" para no tener que confirmar el correo.
 4. En **Project Settings → API** copia la *Project URL* y la clave *anon public*.
 5. Copia `.env.example` como `.env` y rellena `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
@@ -69,6 +69,7 @@ En Chrome o Edge, pulsa el icono de "Instalar" de la barra de direcciones.
 
 ## Cómo calcula la media
 - Media de la asignatura = media de los exámenes × % exámenes + media de las tareas × % tareas. Los % se cambian en **Ajustes**.
+- Cada tarea o examen puede llevar su **%** (cuánto vale en la nota final). Lo que se deja vacío se reparte a partes iguales lo que quede de su categoría.
 - Si una parte todavía no tiene notas, se calcula solo con la otra y sale con **≈** (aproximada).
 - Media general = media de las asignaturas que ya tienen alguna nota.
 - **"Para un 5 en el próximo examen"** te dice qué nota necesitas sacar.

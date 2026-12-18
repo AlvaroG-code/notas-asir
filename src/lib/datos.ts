@@ -7,9 +7,16 @@ export interface Copia { asignaturas: Asignatura[]; entradas: Entrada[] }
 const LS = 'notas-asir:datos'
 const uid = () => crypto.randomUUID()
 
+const numero = (v: unknown) => (v === null || v === undefined ? null : Number(v))
+/** Supabase devuelve los decimales como texto, y los datos antiguos no tienen porcentaje */
+const limpiar = (e: Entrada): Entrada => ({ ...e, nota: numero(e.nota), porcentaje: numero(e.porcentaje) })
+
 function leerLocal(): Copia {
   const raw = localStorage.getItem(LS)
-  if (raw) return JSON.parse(raw)
+  if (raw) {
+    const c = JSON.parse(raw) as Copia
+    return { ...c, entradas: c.entradas.map(limpiar) }
+  }
   const inicial = { asignaturas: ASIGNATURAS_INICIALES.map(a => ({ ...a, id: uid() })), entradas: [] }
   localStorage.setItem(LS, JSON.stringify(inicial))
   return inicial
@@ -35,7 +42,7 @@ async function cargarDeVerdad(): Promise<Copia> {
     asignaturas = ok(await supabase.from('asignaturas').insert(ASIGNATURAS_INICIALES).select('*').order('orden')) as Asignatura[]
   }
   const entradas = ok(await supabase.from('entradas').select('*').order('fecha_entrega', { nullsFirst: false })) as Entrada[]
-  return { asignaturas, entradas: entradas.map(e => ({ ...e, nota: e.nota === null ? null : Number(e.nota) })) }
+  return { asignaturas, entradas: entradas.map(limpiar) }
 }
 
 export async function guardarEntrada(e: Entrada): Promise<void> {

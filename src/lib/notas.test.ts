@@ -3,9 +3,9 @@ import { mediaAsignatura, mediaGeneral, notaNecesaria } from './notas'
 import type { Asignatura, Entrada } from './tipos'
 
 const asig: Asignatura = { id: 'a', nombre: 'ISO', abreviatura: 'ISO', color: '#000', peso_examenes: 60, peso_tareas: 40, orden: 1 }
-const e = (tipo: Entrada['tipo'], nota: number | null, asignatura_id = 'a'): Entrada => ({
+const e = (tipo: Entrada['tipo'], nota: number | null, asignatura_id = 'a', porcentaje: number | null = null): Entrada => ({
   id: Math.random().toString(), asignatura_id, tipo, titulo: '', notas: '', fecha_entrega: null,
-  estado: 'corregida', nota, recordatorios: [],
+  estado: nota === null ? 'pendiente' : 'corregida', nota, porcentaje, recordatorios: [],
 })
 
 describe('mediaAsignatura', () => {
@@ -22,6 +22,32 @@ describe('mediaAsignatura', () => {
   it('ignora entradas sin nota y de otras asignaturas', () => {
     const r = mediaAsignatura(asig, [e('examen', null), e('tarea', 3, 'b')])
     expect(r.media).toBeNull()
+  })
+})
+
+describe('porcentajes', () => {
+  it('si todo tiene %, la nota final es la suma de cada nota por su %', () => {
+    const r = mediaAsignatura(asig, [e('examen', 5, 'a', 40), e('examen', 8, 'a', 20), e('tarea', 10, 'a', 30), e('tarea', 6, 'a', 10)])
+    expect(r.media).toBeCloseTo(5 * 0.4 + 8 * 0.2 + 10 * 0.3 + 6 * 0.1) // 7.2
+  })
+  it('lo que no tiene % se reparte lo que queda de su categoría', () => {
+    // 60 de exámenes: 40 puesto a mano, quedan 10 y 10
+    const r = mediaAsignatura(asig, [e('examen', 5, 'a', 40), e('examen', 8), e('examen', 10)])
+    expect(r.mediaExamenes).toBeCloseTo((5 * 40 + 8 * 10 + 10 * 10) / 60)
+  })
+  it('un 0 % no cuenta', () => {
+    expect(mediaAsignatura(asig, [e('tarea', 2, 'a', 0), e('tarea', 8)]).mediaTareas).toBe(8)
+    expect(mediaAsignatura(asig, [e('tarea', 2, 'a', 0)]).mediaTareas).toBeNull()
+  })
+  it('la nota necesaria usa el % del próximo examen', () => {
+    // exámenes: 4 (20 %) y x (40 %); tareas: 5 → 20*4 + 40*x = 300 → x = 5.5
+    const es = [e('examen', 4, 'a', 20), e('examen', null, 'a', 40), e('tarea', 5)]
+    expect(notaNecesaria(asig, es)).toBe(5.5)
+    const conNota = [es[0], { ...es[1], nota: 5.5 }, es[2]]
+    expect(mediaAsignatura(asig, conNota).media).toBeCloseTo(5)
+  })
+  it('si ya está todo repartido no hay próximo examen que calcular', () => {
+    expect(notaNecesaria(asig, [e('examen', 4, 'a', 60)])).toBeNull()
   })
 })
 

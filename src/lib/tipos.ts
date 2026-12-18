@@ -20,6 +20,8 @@ export interface Entrada {
   fecha_entrega: string | null // ISO
   estado: Estado
   nota: number | null
+  /** % de la nota final de la asignatura. null = se reparte a partes iguales lo que quede */
+  porcentaje: number | null
   recordatorios: number[]
   creada_en?: string
 }

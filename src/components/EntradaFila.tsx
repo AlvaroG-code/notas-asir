@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useStore } from '../lib/store'
 import { textoFecha } from '../lib/fechas'
-import { estaAbierta, estaAtrasada } from '../lib/notas'
+import { estaAbierta, estaAtrasada, fmtPct } from '../lib/notas'
 import { ESTADOS, type Asignatura, type Entrada } from '../lib/tipos'
 import { Casilla } from './Casilla'
 import { NotaBoli } from './NotaBoli'
@@ -30,9 +30,11 @@ export function Cosa({ e, onAbrir, mostrarAsignatura = true, detalle }:
 export function EntradaFila({ e, onAbrir, mostrarAsignatura = true }:
   { e: Entrada; onAbrir: (e: Entrada) => void; mostrarAsignatura?: boolean }) {
   const atrasada = estaAtrasada(e)
+  const estado = ESTADOS.find(s => s.valor === e.estado)?.texto ?? ''
+  const detalle = e.porcentaje === null ? estado : `${estado}, vale ${fmtPct(e.porcentaje)}`
   return (
     <li>
-      <Cosa e={e} onAbrir={onAbrir} mostrarAsignatura={mostrarAsignatura} detalle={ESTADOS.find(s => s.valor === e.estado)?.texto} />
+      <Cosa e={e} onAbrir={onAbrir} mostrarAsignatura={mostrarAsignatura} detalle={detalle} />
       {e.nota !== null && !estaAbierta(e) ? <NotaBoli valor={e.nota} />
         : <span className={`fecha ${atrasada ? 'mal' : ''}`}>{atrasada && 'Atrasada, '}{textoFecha(e.fecha_entrega)}</span>}
     </li>

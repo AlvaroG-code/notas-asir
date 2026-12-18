@@ -3,6 +3,7 @@ import { useStore } from '../lib/store'
 import { ESTADOS, type Entrada } from '../lib/tipos'
 import { aInputLocal, deInputLocal } from '../lib/fechas'
 import { nuevoId } from '../lib/datos'
+import { fmtPct, repartido } from '../lib/notas'
 
 const AVISOS = [
   { min: 10080, texto: '1 semana' },
@@ -19,7 +20,7 @@ export function recordatoriosPorDefecto(): number[] {
 export function nuevaEntrada(asignatura_id: string, tipo: Entrada['tipo'] = 'tarea'): Entrada {
   return {
     id: nuevoId(), asignatura_id, tipo, titulo: '', notas: '', fecha_entrega: null,
-    estado: 'pendiente', nota: null, recordatorios: recordatoriosPorDefecto(),
+    estado: 'pendiente', nota: null, porcentaje: null, recordatorios: recordatoriosPorDefecto(),
   }
 }
 
@@ -27,6 +28,10 @@ export function EntradaForm({ inicial, onCerrar }: { inicial: Entrada; onCerrar:
   const { asignaturas, entradas, guardarEntrada, borrarEntrada } = useStore()
   const [e, setE] = useState(inicial)
   const existe = entradas.some(x => x.id === inicial.id)
+  const asignatura = asignaturas.find(a => a.id === e.asignatura_id)
+  const plural = e.tipo === 'examen' ? 'exámenes' : 'tareas'
+  const tope = (e.tipo === 'examen' ? asignatura?.peso_examenes : asignatura?.peso_tareas) ?? 0
+  const suma = repartido([...entradas.filter(x => x.asignatura_id === e.asignatura_id && x.id !== e.id), e], e.tipo)
   const set = <K extends keyof Entrada>(k: K, v: Entrada[K]) => setE(x => ({ ...x, [k]: v }))
 
   const enviar = async (ev: FormEvent) => {
@@ -75,11 +80,23 @@ export function EntradaForm({ inicial, onCerrar }: { inicial: Entrada; onCerrar:
           ))}
         </div>
 
-        <label>Nota (0–10)
-          <input type="number" inputMode="decimal" min={0} max={10} step={0.01}
-            value={e.nota ?? ''} placeholder="Sin nota todavía"
-            onChange={ev => set('nota', ev.target.value === '' ? null : Math.min(10, Math.max(0, Number(ev.target.value))))} />
-        </label>
+        <div className="dos-col">
+          <label>Nota (0–10)
+            <input type="number" inputMode="decimal" min={0} max={10} step={0.01}
+              value={e.nota ?? ''} placeholder="Sin nota todavía"
+              onChange={ev => set('nota', ev.target.value === '' ? null : Math.min(10, Math.max(0, Number(ev.target.value))))} />
+          </label>
+          <label>Cuánto vale (% de la nota final)
+            <input type="number" inputMode="decimal" min={0} max={100} step={0.01}
+              value={e.porcentaje ?? ''} placeholder="A partes iguales" aria-describedby="ayuda-pct"
+              onChange={ev => set('porcentaje', ev.target.value === '' ? null : Math.min(100, Math.max(0, Number(ev.target.value))))} />
+          </label>
+        </div>
+        <p id="ayuda-pct" className={suma > tope ? 'aviso-peq' : 'sub'}>
+          {suma > tope
+            ? `Te pasas: en ${asignatura?.abreviatura} has repartido ${fmtPct(suma)} en ${plural} y en Ajustes valen ${fmtPct(tope)}.`
+            : `En ${asignatura?.abreviatura} has repartido ${fmtPct(suma)} de ${fmtPct(tope)} en ${plural}. Si lo dejas vacío, se reparte lo que quede a partes iguales.`}
+        </p>
 
         <label>Avisarme antes</label>
         <div className="avisos">
