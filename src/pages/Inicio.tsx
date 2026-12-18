@@ -21,7 +21,7 @@ export function Inicio() {
   }))
   const quedan = semana.flatMap(d => d.cosas).filter(estaAbierta).length
   const despues = ordenadas.filter(e => estaAbierta(e) && (diasHasta(e.fecha_entrega) ?? 7) >= 7)
-  const esperando = ordenadas.filter(e => e.estado === 'entregada')
+  const esperando = ordenadas.filter(e => e.estado === 'entregada' && e.nota === null)
   const detalle = (e: Entrada) => [horaCorta(e.fecha_entrega), e.estado === 'en_progreso' ? 'En progreso' : ''].filter(Boolean).join(', ')
 
   return (

@@ -37,8 +37,8 @@ export function EntradaForm({ inicial, onCerrar }: { inicial: Entrada; onCerrar:
   const enviar = async (ev: FormEvent) => {
     ev.preventDefault()
     if (!e.titulo.trim()) return
-    // Si se pone nota y aún está pendiente, la damos por corregida
-    const estado = e.nota !== null && (e.estado === 'pendiente' || e.estado === 'en_progreso') ? 'corregida' : e.estado
+    // Si tiene nota, está corregida
+    const estado = e.nota !== null ? 'corregida' : e.estado
     await guardarEntrada({ ...e, titulo: e.titulo.trim(), estado })
     onCerrar()
   }
