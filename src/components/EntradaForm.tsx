@@ -20,7 +20,7 @@ export function recordatoriosPorDefecto(): number[] {
 export function nuevaEntrada(asignatura_id: string, tipo: Entrada['tipo'] = 'tarea'): Entrada {
   return {
     id: nuevoId(), asignatura_id, tipo, titulo: '', notas: '', fecha_entrega: null,
-    estado: 'pendiente', nota: null, porcentaje: null, recordatorios: recordatoriosPorDefecto(),
+    estado: 'pendiente', nota: null, porcentaje: null, es_final: false, recordatorios: recordatoriosPorDefecto(),
   }
 }
 
@@ -46,13 +46,12 @@ export function EntradaForm({ inicial, onCerrar }: { inicial: Entrada; onCerrar:
   return (
     <div className="modal-fondo" onClick={onCerrar} onKeyDown={ev => ev.key === 'Escape' && onCerrar()}>
       <form className="modal" role="dialog" aria-modal="true" onClick={ev => ev.stopPropagation()} onSubmit={enviar}>
-        <h2>{existe ? 'Editar' : 'Nueva'} {e.tipo === 'examen' ? 'examen' : 'tarea'}</h2>
+        <h2>{existe ? 'Editar' : e.tipo === 'examen' ? 'Nuevo' : 'Nueva'} {e.tipo === 'tarea' ? 'tarea' : e.es_final ? 'examen final' : 'examen parcial'}</h2>
 
         <div className="segmentado">
-          {(['tarea', 'examen'] as const).map(t => (
-            <button type="button" key={t} className={e.tipo === t ? 'activo' : ''} onClick={() => set('tipo', t)}>
-              {t === 'tarea' ? 'Tarea' : 'Examen'}
-            </button>
+          {([['Tarea', 'tarea', false], ['Parcial', 'examen', false], ['Examen final', 'examen', true]] as const).map(([texto, tipo, es_final]) => (
+            <button type="button" key={texto} className={e.tipo === tipo && e.es_final === es_final ? 'activo' : ''}
+              onClick={() => setE(x => ({ ...x, tipo, es_final }))}>{texto}</button>
           ))}
         </div>
 

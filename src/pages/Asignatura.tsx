@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useStore } from '../lib/store'
-import { estaAbierta, fmt, mediaAsignatura, notaNecesaria, porFecha } from '../lib/notas'
+import { estaAbierta, fmt, fmtPct, mediaAsignatura, paraAprobar, porFecha } from '../lib/notas'
 import { EntradaFila, Subrayado } from '../components/EntradaFila'
 import { EntradaForm, nuevaEntrada } from '../components/EntradaForm'
 import { NotaBoli } from '../components/NotaBoli'
@@ -31,18 +31,58 @@ function Cuenta({ a, entradas }: { a: TAsignatura; entradas: Entrada[] }) {
   )
 }
 
+const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
+
+/** Qué nota hace falta en el examen final, contando todas las tareas y los parciales */
+function Aprobar({ a, entradas }: { a: TAsignatura; entradas: Entrada[] }) {
+  const r = paraAprobar(a, entradas)
+  if (r.tipo === 'sin-notas') return null
+  if (r.tipo === 'hecho') return <p className="meta">Con el examen final hecho: <strong>{r.aprobada ? 'Aprobada' : 'Suspensa'}</strong></p>
+  if (r.tipo === 'sin-final') {
+    return <p className="meta sub">No queda % para un examen final. Si lo hay, apúntalo con lo que vale y revisa los demás porcentajes.</p>
+  }
+  const base = [
+    r.tareas > 0 && cuantos(r.tareas, 'tarea', 'tareas'),
+    r.parciales > 0 && cuantos(r.parciales, 'parcial', 'parciales'),
+  ].filter(Boolean).join(' y ')
+  return (
+    <div className="meta">
+      <p>
+        {r.necesaria <= 0 ? <>Ya tienes el aprobado, <strong>saques lo que saques</strong> en el examen final.</>
+          : r.necesaria > 10 ? <>Ni con un 10 en el examen final apruebas: te quedarías en un <strong>{fmt(r.maxima)}</strong></>
+            : <>Para aprobar necesitas un <strong>{fmt(r.necesaria)}</strong> en el examen final.</>}
+      </p>
+      <small>
+        Cuenta {base} con nota, y el final vale {fmtPct(r.peso)}.
+        {r.sinNota > 0 && ` Lo que aún no tiene nota (${r.sinNota}) cuenta como la media que llevas.`}
+        {r.comoCinco.length > 0 && ` No tienes notas de ${r.comoCinco.join(' ni de ')}: cuentan como un 5.`}
+      </small>
+    </div>
+  )
+}
+
 export function Asignatura() {
   const { id } = useParams()
+  const ver = (useLocation().state as { ver?: string } | null)?.ver // viene del calendario
   const { asignaturas, entradas } = useStore()
   const [pestana, setPestana] = useState<Tipo | 'todo'>('todo')
-  const [objetivo, setObjetivo] = useState(5)
   const [editando, setEditando] = useState<Entrada | null>(null)
+
+  useEffect(() => {
+    if (!ver) return
+    // En el siguiente fotograma, porque al cambiar de pantalla App sube arriba del todo
+    const r = requestAnimationFrame(() => {
+      const fila = document.getElementById(`entrada-${ver}`)
+      fila?.scrollIntoView({ block: 'center' })
+      fila?.querySelector<HTMLButtonElement>('.cosa-txt')?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(r)
+  }, [ver])
 
   const a = asignaturas.find(x => x.id === id)
   if (!a) return <p className="vacio">No encuentro esa asignatura. <Link to="/asignaturas" className="enlace">Ver todas</Link></p>
 
   const propias = entradas.filter(e => e.asignatura_id === a.id)
-  const necesito = notaNecesaria(a, entradas, objetivo)
   const lista = propias.filter(e => pestana === 'todo' || e.tipo === pestana).sort(porFecha)
   const porHacer = lista.filter(estaAbierta)
   const entregado = lista.filter(e => !estaAbierta(e)).reverse()
@@ -50,7 +90,7 @@ export function Asignatura() {
   const bloque = (titulo: string, cosas: Entrada[], vacio: string) => (
     <section>
       <h2>{titulo}</h2>
-      {cosas.length ? <ul className="lista">{cosas.map(e => <EntradaFila key={e.id} e={e} onAbrir={setEditando} mostrarAsignatura={false} />)}</ul>
+      {cosas.length ? <ul className="lista">{cosas.map(e => <EntradaFila key={e.id} e={e} onAbrir={setEditando} mostrarAsignatura={false} marcada={e.id === ver} />)}</ul>
         : <p className="vacio">{vacio}</p>}
     </section>
   )
@@ -62,14 +102,7 @@ export function Asignatura() {
 
       <div className="cuenta">
         <Cuenta a={a} entradas={entradas} />
-        {necesito !== null && (
-          <p className="meta">Para sacar un{' '}
-            <select value={objetivo} aria-label="Nota que quieres" onChange={e => setObjetivo(Number(e.target.value))}>
-              {[5, 6, 7, 8, 9, 10].map(n => <option key={n}>{n}</option>)}
-            </select>{' '}necesitas<br />en el próximo examen:{' '}
-            <strong>{necesito <= 0 ? 'Ya lo tienes' : necesito > 10 ? 'Más de un 10' : fmt(necesito)}</strong>
-          </p>
-        )}
+        <Aprobar a={a} entradas={entradas} />
       </div>
 
       <div className="segmentado pestanas">

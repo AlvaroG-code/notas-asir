@@ -11,6 +11,7 @@
   --sobre-tinta: #ffffff;
   --mezcla-tinta: #10184a; /* oscurece el color de la asignatura para que se lea */
   --fuerza-fluor: 28%;
+  --fuerza-marca: 70%;
   --hoja: 4px 14px 14px 4px;
   color-scheme: light;
   font-family: "Lexend Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -18,7 +19,7 @@
 :root[data-tema="oscuro"] {
   color-scheme: dark;
   --papel: #1a2350; --cuadro: #232e63; --tinta: #e4eaff; --tenue: #aab5e4; --linea: #37437f; --suave: #27326a;
-  --rojo: #ff8a8f; --fluor: #ffe94d; --sobre-tinta: #1a2350; --mezcla-tinta: #ffffff; --fuerza-fluor: 42%;
+  --rojo: #ff8a8f; --fluor: #ffe94d; --sobre-tinta: #1a2350; --mezcla-tinta: #ffffff; --fuerza-fluor: 42%; --fuerza-marca: 0%;
 }
 * { box-sizing: border-box; }
 body {
@@ -107,7 +108,6 @@ h1 .fl { font-weight: inherit; }
 .cosa { display: flex; gap: .45rem; align-items: flex-start; line-height: 1.35; min-width: 0; }
 .cosa-txt { text-align: left; min-width: 0; overflow-wrap: anywhere; }
 .cosa-txt:hover { text-decoration: underline; text-underline-offset: 3px; }
-.cosa-txt b { font-weight: 600; }
 .cosa-txt small { display: flex; flex-wrap: wrap; gap: .1rem .4rem; font-size: .84rem; margin-top: .25rem; color: var(--tenue); }
 
 .pasadas { border-left: 4px solid var(--rojo); background: var(--papel); padding: .5rem 1rem .7rem; margin-bottom: 1.4rem; display: grid; gap: .9rem; }
@@ -148,6 +148,15 @@ h1 .fl { font-weight: inherit; }
 .lista { list-style: none; margin: 0; padding: 0; background: var(--papel); }
 .lista li { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: .75rem .5rem; border-top: 1px solid var(--linea); min-height: 70px; }
 .lista li:first-child { border-top: 0; }
+
+/* Examen: etiqueta rellena y fila con franja de tinta. Tarea: etiqueta con solo el borde */
+.lista li.examen { background: var(--suave); box-shadow: inset 5px 0 0 var(--tinta); }
+.lista li { padding-left: 1rem; }
+/* La que se ha pinchado en el calendario, pasada con fluorescente */
+.lista li.marcada { background: color-mix(in srgb, var(--fluor) var(--fuerza-marca), var(--papel)); outline: 3px solid var(--fluor); outline-offset: -3px; }
+.lista li.examen .casilla:hover { background: var(--papel); }
+.tipo { border: 1px solid var(--tenue); border-radius: 4px; padding: 0 .4em; line-height: 1.35; }
+.tipo.examen { background: var(--tinta); border-color: var(--tinta); color: var(--sobre-tinta); font-weight: 600; }
 .fecha { text-align: right; color: var(--tenue); flex-shrink: 0; max-width: 42%; }
 .fecha::first-letter { text-transform: uppercase; }
 .fecha.mal { color: var(--rojo); font-weight: 500; }
@@ -158,9 +167,10 @@ h1 .fl { font-weight: inherit; }
 .suma small { display: block; font-size: .84rem; color: var(--tenue); }
 .suma i { font-style: normal; }
 .sumando { display: flex; align-items: center; gap: .8rem; }
-.meta { margin: 0; line-height: 1.8; }
+.meta { margin: 0; max-width: 46ch; }
+.meta p { margin: 0; line-height: 1.8; }
+.meta small { display: block; font-size: .84rem; color: var(--tenue); margin-top: .2rem; }
 .meta strong { font-size: 1.25rem; font-weight: 600; background: var(--fluor); color: #1c2a78; padding: 0 .3em; }
-.meta select { border: 0; border-bottom: 2px solid var(--tinta); background: var(--papel); font-weight: 600; padding: .1rem; }
 
 /* ---------- Controles ---------- */
 .segmentado { display: flex; border: 2px solid var(--tinta); border-radius: 8px; overflow: hidden; background: var(--papel); }
@@ -279,3 +289,5 @@ input[type=checkbox] { accent-color: var(--tinta); width: 18px; height: 18px; ma
 }
 
 .modo { max-width: 420px; }
+
+@media (pointer: fine) { .cal-dia .marcas i:hover { outline: 2px solid var(--tinta); outline-offset: 1px; } }

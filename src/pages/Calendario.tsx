@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../lib/store'
 import { EntradaFila } from '../components/EntradaFila'
 import { EntradaForm, nuevaEntrada } from '../components/EntradaForm'
@@ -8,10 +9,18 @@ const clave = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
 
 export function Calendario() {
   const { asignaturas, entradas } = useStore()
+  const navegar = useNavigate()
+  const guardado = (useLocation().state as { dia?: number } | null)?.dia // día que se estaba mirando, al volver atrás
   const hoy = new Date()
-  const [mes, setMes] = useState(new Date(hoy.getFullYear(), hoy.getMonth(), 1))
-  const [dia, setDia] = useState<Date>(hoy)
+  const [dia, setDia] = useState<Date>(guardado ? new Date(guardado) : hoy)
+  const [mes, setMes] = useState(new Date(dia.getFullYear(), dia.getMonth(), 1))
   const [editando, setEditando] = useState<Entrada | null>(null)
+
+  /** Va a la asignatura con esa tarea o examen marcado, y recuerda el día para cuando se vuelva atrás */
+  const ver = (e: Entrada, d: Date) => {
+    navegar('/calendario', { replace: true, state: { dia: d.getTime() } })
+    navegar(`/asignatura/${e.asignatura_id}`, { state: { ver: e.id } })
+  }
 
   const porDia = new Map<string, Entrada[]>()
   for (const e of entradas) {
@@ -49,7 +58,12 @@ export function Calendario() {
             <span className="marcas">
               {(porDia.get(clave(d)) ?? []).slice(0, 4).map(e => (
                 <i key={e.id} className={e.tipo} style={{ ['--c' as string]: asig(e.asignatura_id)?.color }}
-                  title={e.titulo}>{asig(e.asignatura_id)?.abreviatura}</i>
+                  title={e.titulo}
+                  onClick={ev => {
+                    // Con el dedo son muy pequeñas: ahí se elige el día y se toca la lista de abajo
+                    if (!matchMedia('(pointer: fine)').matches) return
+                    ev.stopPropagation(); ver(e, d)
+                  }}>{asig(e.asignatura_id)?.abreviatura}</i>
               ))}
             </span>
           </button>
@@ -60,7 +74,7 @@ export function Calendario() {
 
       <section>
         <h2 className="mayus">{dia.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
-        {delDia.length ? <ul className="lista">{delDia.map(e => <EntradaFila key={e.id} e={e} onAbrir={setEditando} />)}</ul>
+        {delDia.length ? <ul className="lista">{delDia.map(e => <EntradaFila key={e.id} e={e} onAbrir={x => ver(x, dia)} />)}</ul>
           : <p className="vacio">No tienes nada este día.</p>}
       </section>
 

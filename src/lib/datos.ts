@@ -8,8 +8,8 @@ const LS = 'notas-asir:datos'
 const uid = () => crypto.randomUUID()
 
 const numero = (v: unknown) => (v === null || v === undefined ? null : Number(v))
-/** Supabase devuelve los decimales como texto, y los datos antiguos no tienen porcentaje */
-const limpiar = (e: Entrada): Entrada => ({ ...e, nota: numero(e.nota), porcentaje: numero(e.porcentaje) })
+/** Supabase devuelve los decimales como texto, y los datos antiguos no tienen porcentaje ni es_final */
+const limpiar = (e: Entrada): Entrada => ({ ...e, nota: numero(e.nota), porcentaje: numero(e.porcentaje), es_final: !!e.es_final })
 
 function leerLocal(): Copia {
   const raw = localStorage.getItem(LS)

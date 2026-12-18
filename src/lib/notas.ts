@@ -55,33 +55,77 @@ export function mediaGeneral(asignaturas: Asignatura[], entradas: Entrada[]): nu
   )
 }
 
-/**
- * Nota que hace falta en el PRÓXIMO examen para que la media de la asignatura llegue a `objetivo`.
- * Usa el % del próximo examen apuntado; si no hay ninguno, supone uno nuevo sin %.
- * Devuelve null si no se puede calcular (los exámenes no pesan o ese examen no vale nada).
- */
-export function notaNecesaria(a: Asignatura, entradas: Entrada[], objetivo = 5): number | null {
-  const wE = a.peso_examenes
-  if (wE <= 0) return null
-  const propias = entradas.filter(e => e.asignatura_id === a.id)
-  const apuntado = propias.filter(e => e.tipo === 'examen' && e.nota === null && estaAbierta(e)).sort(porFecha)[0]
-  const proximo: Entrada = apuntado ?? {
-    id: 'proximo', asignatura_id: a.id, tipo: 'examen', titulo: '', notas: '', fecha_entrega: null,
-    estado: 'pendiente', nota: null, porcentaje: null, recordatorios: [],
-  }
-  const examenes = conPeso(a, apuntado ? propias : [...propias, proximo], 'examen')
-  const p = examenes.find(x => x.e === proximo)!.peso
-  if (p <= 0) return null
-  const hechos = examenes.filter(x => x.e.nota !== null)
-  const pesoHechos = hechos.reduce((s, x) => s + x.peso, 0)
-  const puntos = hechos.reduce((s, x) => s + x.peso * (x.e.nota as number), 0)
+const APROBADO = 5
 
-  const mediaTa = mediaTipo(a, propias, 'tarea')
-  const wT = mediaTa !== null ? a.peso_tareas : 0
-  // objetivo = (wE * (puntos + p*x)/(pesoHechos + p) + wT * mediaTa) / (wE + wT)  → despejamos x
-  const mediaEx = (objetivo * (wE + wT) - wT * (mediaTa ?? 0)) / wE
-  const x = (mediaEx * (pesoHechos + p) - puntos) / p
-  return Math.round(x * 100) / 100
+export type ParaAprobar =
+  | { tipo: 'sin-notas' }
+  /** Los exámenes no pesan, o los parciales ya se llevan todo el % */
+  | { tipo: 'sin-final' }
+  /** El final ya tiene nota */
+  | { tipo: 'hecho'; aprobada: boolean }
+  | {
+    tipo: 'falta'
+    /** Nota que hace falta en el final (≤ 0: ya está aprobada; > 10: no se llega) */
+    necesaria: number
+    /** Media con la que se quedaría sacando un 10 en el final */
+    maxima: number
+    /** % que vale el final en la nota de la asignatura */
+    peso: number
+    tareas: number
+    parciales: number
+    /** Tareas y parciales sin nota que cuentan como la media que se lleva */
+    sinNota: number
+    /** Categorías sin ninguna nota, que cuentan como un 5 */
+    comoCinco: ('tareas' | 'parciales')[]
+  }
+
+/**
+ * Mira todas las tareas y los parciales de la asignatura y dice qué nota hace falta en el examen final
+ * para aprobar. Lo que aún no tiene nota cuenta como la media que se lleva en su categoría
+ * (o como un 5 si todavía no hay ninguna). Si el final no está apuntado, supone uno sin %.
+ */
+export function paraAprobar(a: Asignatura, entradas: Entrada[]): ParaAprobar {
+  const propias = entradas.filter(e => e.asignatura_id === a.id)
+  const finales = propias.filter(e => e.tipo === 'examen' && e.es_final)
+  const apuntado = finales.filter(e => e.nota === null).sort(porFecha)[0]
+  const media = mediaAsignatura(a, entradas).media
+  if (!apuntado && finales.length) return media === null ? { tipo: 'sin-final' } : { tipo: 'hecho', aprobada: media >= APROBADO }
+
+  const resto = propias.filter(e => e !== apuntado)
+  const conNota = resto.filter(e => e.nota !== null)
+  if (!conNota.length) return { tipo: 'sin-notas' }
+
+  const final: Entrada = apuntado ?? {
+    id: 'final', asignatura_id: a.id, tipo: 'examen', titulo: '', notas: '', fecha_entrega: null,
+    estado: 'pendiente', nota: null, porcentaje: null, es_final: true, recordatorios: [],
+  }
+  const examenes = conPeso(a, [...resto, final], 'examen')
+  const peso = examenes.find(x => x.e === final)!.peso
+  const wE = a.peso_examenes, wT = a.peso_tareas
+  if (wE <= 0 || peso <= 0) return { tipo: 'sin-final' }
+
+  const suma = (xs: typeof examenes) => xs.reduce((s, x) => s + x.peso, 0)
+  const parciales = examenes.filter(x => x.e !== final)
+  const corregidos = parciales.filter(x => x.e.nota !== null)
+  const hayPa = suma(corregidos) > 0
+  const mediaPa = hayPa
+    ? corregidos.reduce((s, x) => s + x.peso * (x.e.nota as number), 0) / suma(corregidos) : APROBADO
+  const notaTa = mediaTipo(a, resto, 'tarea')
+  const mediaTa = notaTa ?? APROBADO
+  const pesoPa = suma(parciales)
+
+  // media = (wE * (pesoPa*mediaPa + peso*x)/(pesoPa + peso) + wT*mediaTa) / (wE + wT)  → despejamos x
+  const mediaEx = (APROBADO * (wE + wT) - wT * mediaTa) / wE
+  const x = (mediaEx * (pesoPa + peso) - pesoPa * mediaPa) / peso
+  const maxima = (wE * (pesoPa * mediaPa + peso * 10) / (pesoPa + peso) + wT * mediaTa) / (wE + wT)
+  return {
+    tipo: 'falta', peso, maxima,
+    necesaria: Math.ceil(x * 100 - 1e-6) / 100, // hacia arriba: con esa nota se aprueba seguro
+    tareas: conNota.filter(e => e.tipo === 'tarea').length,
+    parciales: conNota.filter(e => e.tipo === 'examen').length,
+    sinNota: resto.filter(e => e.nota === null && (e.tipo === 'tarea' ? notaTa !== null : hayPa)).length,
+    comoCinco: [...(notaTa === null && wT > 0 ? ['tareas' as const] : []), ...(!hayPa && pesoPa > 0 ? ['parciales' as const] : [])],
+  }
 }
 
 export const fmt = (n: number | null) => (n === null ? '—' : n.toFixed(2).replace('.', ','))

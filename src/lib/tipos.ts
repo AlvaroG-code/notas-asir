@@ -22,6 +22,8 @@ export interface Entrada {
   nota: number | null
   /** % de la nota final de la asignatura. null = se reparte a partes iguales lo que quede */
   porcentaje: number | null
+  /** Solo en exámenes: true si es el examen final, false si es un parcial */
+  es_final: boolean
   recordatorios: number[]
   creada_en?: string
 }
