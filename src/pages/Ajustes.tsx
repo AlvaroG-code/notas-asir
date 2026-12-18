@@ -29,7 +29,7 @@ function FilaAsignatura({ a }: { a: Asignatura }) {
         {cambiado && <button className="primario" onClick={() => guardarAsignatura(x)}>Guardar</button>}
         <button className="peligro" title="Borrar asignatura" onClick={() => {
           if (confirm(`¿Borrar ${a.nombre} y TODAS sus tareas y exámenes?`)) borrarAsignatura(a.id)
-        }}>🗑</button>
+        }}>Borrar</button>
       </span>
     </li>
   )
@@ -60,13 +60,13 @@ export function Ajustes() {
         <button className="secundario" onClick={() => guardarAsignatura({
           id: nuevoId(), nombre: 'Nueva asignatura', abreviatura: 'NUE', color: '#64748b',
           peso_examenes: 60, peso_tareas: 40, orden: asignaturas.length + 1,
-        })}>+ Añadir asignatura</button>
+        })}>Añadir asignatura</button>
       </section>
 
       <section className="panel">
         <h2>Notificaciones</h2>
         {esIOS() && !instalada() && (
-          <p className="aviso-peq">📱 En iPhone: abre esta web en Safari → botón Compartir → <b>Añadir a pantalla de inicio</b>. Luego abre la app desde el icono y activa aquí las notificaciones.</p>
+          <p className="aviso-peq">En iPhone: abre esta web en Safari → botón Compartir → <b>Añadir a pantalla de inicio</b>. Luego abre la app desde el icono y activa aquí las notificaciones.</p>
         )}
         <div className="botones-izq">
           <button className="primario" onClick={async () => setMsgPush(await activarPush())}>Activar recordatorios</button>
@@ -89,11 +89,11 @@ export function Ajustes() {
       <section className="panel">
         <h2>Copia de seguridad</h2>
         <div className="botones-izq">
-          <button className="secundario" onClick={exportar}>⬇ Exportar JSON</button>
-          <button className="secundario" onClick={() => fichero.current?.click()}>⬆ Importar JSON</button>
+          <button className="secundario" onClick={exportar}>Exportar copia</button>
+          <button className="secundario" onClick={() => fichero.current?.click()}>Importar copia</button>
           <input ref={fichero} type="file" accept="application/json" hidden onChange={async e => {
             const f = e.target.files?.[0]; if (!f) return
-            await importar(JSON.parse(await f.text()) as Copia); await recargar(); alert('Importado ✓')
+            await importar(JSON.parse(await f.text()) as Copia); await recargar(); alert('Copia importada')
           }} />
         </div>
       </section>

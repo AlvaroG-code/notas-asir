@@ -39,14 +39,14 @@ export function EntradaForm({ inicial, onCerrar }: { inicial: Entrada; onCerrar:
   }
 
   return (
-    <div className="modal-fondo" onClick={onCerrar}>
-      <form className="modal" onClick={ev => ev.stopPropagation()} onSubmit={enviar}>
+    <div className="modal-fondo" onClick={onCerrar} onKeyDown={ev => ev.key === 'Escape' && onCerrar()}>
+      <form className="modal" role="dialog" aria-modal="true" onClick={ev => ev.stopPropagation()} onSubmit={enviar}>
         <h2>{existe ? 'Editar' : 'Nueva'} {e.tipo === 'examen' ? 'examen' : 'tarea'}</h2>
 
         <div className="segmentado">
           {(['tarea', 'examen'] as const).map(t => (
             <button type="button" key={t} className={e.tipo === t ? 'activo' : ''} onClick={() => set('tipo', t)}>
-              {t === 'tarea' ? '📝 Tarea' : '📄 Examen'}
+              {t === 'tarea' ? 'Tarea' : 'Examen'}
             </button>
           ))}
         </div>
@@ -58,7 +58,7 @@ export function EntradaForm({ inicial, onCerrar }: { inicial: Entrada; onCerrar:
         <div className="dos-col">
           <label>Asignatura
             <select value={e.asignatura_id} onChange={ev => set('asignatura_id', ev.target.value)}>
-              {asignaturas.map(a => <option key={a.id} value={a.id}>{a.abreviatura} · {a.nombre}</option>)}
+              {asignaturas.map(a => <option key={a.id} value={a.id}>{a.abreviatura}: {a.nombre}</option>)}
             </select>
           </label>
           <label>Fecha y hora
@@ -70,7 +70,7 @@ export function EntradaForm({ inicial, onCerrar }: { inicial: Entrada; onCerrar:
         <label>Estado</label>
         <div className="segmentado estados">
           {ESTADOS.map(s => (
-            <button type="button" key={s.valor} className={e.estado === s.valor ? `activo chip-${s.valor}` : ''}
+            <button type="button" key={s.valor} className={e.estado === s.valor ? 'activo' : ''}
               onClick={() => set('estado', s.valor)}>{s.texto}</button>
           ))}
         </div>

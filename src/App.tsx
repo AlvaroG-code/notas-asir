@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
+import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import { StoreProvider, useStore } from './lib/store'
@@ -18,7 +18,9 @@ const NAV = [
 ] as const
 
 function Contenido() {
-  const { cargando, error } = useStore()
+  const { cargando, error, asignaturas } = useStore()
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
     <div className="app">
       <nav className="nav">
@@ -29,7 +31,7 @@ function Contenido() {
         {!supabase && <span className="modo-local" title="Datos guardados solo en este navegador">Modo local</span>}
       </nav>
       <main className="principal">
-        {error && <p className="error">⚠ {error}</p>}
+        {error && <p className="error">{error}</p>}
         {cargando ? <p className="vacio">Cargando…</p> : (
           <Routes>
             <Route path="/" element={<Inicio />} />
@@ -40,6 +42,11 @@ function Contenido() {
           </Routes>
         )}
       </main>
+      <nav className="sep" aria-label="Asignaturas">
+        {asignaturas.map(a => (
+          <NavLink key={a.id} to={`/asignatura/${a.id}`} title={a.nombre} style={{ ['--c' as string]: a.color }}>{a.abreviatura}</NavLink>
+        ))}
+      </nav>
     </div>
   )
 }

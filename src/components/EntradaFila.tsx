@@ -1,36 +1,40 @@
+import type { ReactNode } from 'react'
 import { useStore } from '../lib/store'
-import { diasHasta, textoFecha } from '../lib/fechas'
-import type { Entrada } from '../lib/tipos'
-import { ChipEstado, siguienteEstado } from './ChipEstado'
-import { fmt } from '../lib/notas'
+import { textoFecha } from '../lib/fechas'
+import { estaAbierta, estaAtrasada } from '../lib/notas'
+import { ESTADOS, type Asignatura, type Entrada } from '../lib/tipos'
+import { Casilla } from './Casilla'
+import { NotaBoli } from './NotaBoli'
+
+/** Abreviatura marcada con subrayador del color de la asignatura */
+export function Subrayado({ a, children }: { a: Asignatura; children?: ReactNode }) {
+  return <span className="fl" style={{ ['--c' as string]: a.color }}>{children ?? a.abreviatura}</span>
+}
+
+/** Casilla + título. Tocar el título abre la ficha para editar. */
+export function Cosa({ e, onAbrir, mostrarAsignatura = true, detalle }:
+  { e: Entrada; onAbrir: (e: Entrada) => void; mostrarAsignatura?: boolean; detalle?: string }) {
+  const { asignaturas } = useStore()
+  const a = asignaturas.find(x => x.id === e.asignatura_id)
+  return (
+    <div className="cosa">
+      <Casilla e={e} />
+      <button type="button" className="cosa-txt" onClick={() => onAbrir(e)}>
+        {e.tipo === 'examen' && <b>Examen: </b>}{e.titulo}
+        <small>{mostrarAsignatura && a && <Subrayado a={a} />}{detalle && <span>{detalle}</span>}</small>
+      </button>
+    </div>
+  )
+}
 
 export function EntradaFila({ e, onAbrir, mostrarAsignatura = true }:
   { e: Entrada; onAbrir: (e: Entrada) => void; mostrarAsignatura?: boolean }) {
-  const { asignaturas, guardarEntrada } = useStore()
-  const a = asignaturas.find(x => x.id === e.asignatura_id)
-  const dias = diasHasta(e.fecha_entrega)
-  const abierta = e.estado === 'pendiente' || e.estado === 'en_progreso'
-  const atrasada = abierta && dias !== null && new Date(e.fecha_entrega!) < new Date()
-  const urgente = abierta && !atrasada && dias !== null && dias <= 1
-
+  const atrasada = estaAtrasada(e)
   return (
-    <li className="fila" style={{ ['--c' as string]: a?.color }}>
-      <button className="fila-cuerpo" onClick={() => onAbrir(e)}>
-        <span className="fila-titulo">
-          {e.tipo === 'examen' && <span className="etq-examen">Examen</span>}
-          {e.titulo}
-        </span>
-        <span className="fila-meta">
-          {mostrarAsignatura && a && <span className="pill" style={{ background: a.color }}>{a.abreviatura}</span>}
-          <span className={atrasada ? 'rojo' : urgente ? 'naranja' : ''}>
-            {atrasada ? '⚠ ' : ''}{textoFecha(e.fecha_entrega)}
-          </span>
-        </span>
-      </button>
-      <div className="fila-dcha">
-        {e.nota !== null && <span className={`nota ${e.nota < 5 ? 'susp' : ''}`}>{fmt(e.nota)}</span>}
-        <ChipEstado estado={e.estado} onClick={() => guardarEntrada({ ...e, estado: siguienteEstado(e.estado) })} />
-      </div>
+    <li>
+      <Cosa e={e} onAbrir={onAbrir} mostrarAsignatura={mostrarAsignatura} detalle={ESTADOS.find(s => s.valor === e.estado)?.texto} />
+      {e.nota !== null && !estaAbierta(e) ? <NotaBoli valor={e.nota} />
+        : <span className={`fecha ${atrasada ? 'mal' : ''}`}>{atrasada && 'Atrasada, '}{textoFecha(e.fecha_entrega)}</span>}
     </li>
   )
 }

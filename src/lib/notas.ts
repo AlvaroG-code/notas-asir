@@ -52,3 +52,9 @@ export function notaNecesaria(a: Asignatura, entradas: Entrada[], objetivo = 5):
 }
 
 export const fmt = (n: number | null) => (n === null ? '—' : n.toFixed(2).replace('.', ','))
+
+export const estaAbierta = (e: Entrada) => e.estado === 'pendiente' || e.estado === 'en_progreso'
+export const estaAtrasada = (e: Entrada) =>
+  estaAbierta(e) && e.fecha_entrega !== null && new Date(e.fecha_entrega) < new Date()
+/** Para ordenar por fecha; lo que no tiene fecha va al final */
+export const porFecha = (a: Entrada, b: Entrada) => (a.fecha_entrega ?? '9').localeCompare(b.fecha_entrega ?? '9')
