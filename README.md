@@ -2,7 +2,16 @@
 
 App web (PWA) para apuntar las tareas, los exámenes y las notas de 1º de ASIR. Funciona en el PC y en el iPhone, se puede instalar como app y calcula la nota media de cada asignatura.
 
-**Publicada en:** https://notas-asir-ags.netlify.app
+## 📱 Tenerla en el móvil
+
+### 👉 [Abrir la app: notas-asir-ags.netlify.app](https://notas-asir-ags.netlify.app)
+
+Abre el enlace desde el móvil y añádela a la pantalla de inicio:
+
+- **iPhone:** en Safari, botón **Compartir** → **Añadir a pantalla de inicio**.
+- **Android:** en Chrome, menú **⋮** → **Añadir a pantalla de inicio** o **Instalar aplicación**.
+
+Después ábrela desde el icono, entra con tu cuenta (o crea una) y activa los avisos en **Ajustes → Activar recordatorios**.
 
 ## Cómo está montada
 - **Web:** Netlify (sitio `notas-asir-ags`). Para volver a publicarla, ejecuta `.\scripts\publicar.ps1` con `$env:NETLIFY_TOKEN` puesto.
